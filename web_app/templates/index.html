@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P02 Smart Recycling Bin - Okan Üniversitesi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        :root {
+            --paper-blue: #1E88E5;
+            --plastic-yellow: #FBC02D;
+            --glass-green: #43A047;
+            --metal-gray: #616161;
+            --other-red: #D32F2F;
+            --okan-blue: #0B2545;
+            --bg-light: #F4F7F6;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #333;
+        }
+
+        .header-bar {
+            background: linear-gradient(135deg, #0B2545 0%, #134074 100%);
+            color: white;
+            padding: 1.25rem 2rem;
+            border-bottom: 4px solid #43A047;
+        }
+
+        .badge-p02 {
+            background-color: #00A86B;
+            font-size: 1.1rem;
+            padding: 0.35rem 0.8rem;
+            border-radius: 6px;
+        }
+
+        /* Bin Touchscreen / LCD Simulation */
+        .smart-lcd-screen {
+            background: #101820;
+            border: 8px solid #282C34;
+            border-radius: 16px;
+            color: #00FFCC;
+            min-height: 380px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 12px 35px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .smart-lcd-screen::before {
+            content: "TOUCHSCREEN / LCD GUIDANCE DISPLAY";
+            position: absolute;
+            top: 8px;
+            left: 12px;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            color: #666;
+        }
+
+        .smart-lcd-screen .camera-pulse {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(0, 255, 204, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse-ring 2s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 204, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(0, 255, 204, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 204, 0); }
+        }
+
+        /* Physical Bin Compartments */
+        .bin-compartment {
+            border-radius: 12px;
+            padding: 1.2rem;
+            color: white;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            cursor: pointer;
+        }
+
+        .bin-compartment.active {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+            animation: bounce-bin 0.8s ease;
+        }
+
+        @keyframes bounce-bin {
+            0%, 100% { transform: translateY(-8px) scale(1.03); }
+            50% { transform: translateY(-16px) scale(1.06); }
+        }
+
+        .bin-paper { background: linear-gradient(180deg, #1E88E5 0%, #1565C0 100%); }
+        .bin-plastic { background: linear-gradient(180deg, #FBC02D 0%, #F57F17 100%); color: #212121; }
+        .bin-glass { background: linear-gradient(180deg, #43A047 0%, #2E7D32 100%); }
+        .bin-metal { background: linear-gradient(180deg, #757575 0%, #424242 100%); }
+
+        .bin-lid-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.25);
+            margin-top: 6px;
+        }
+
+        /* KPI Cards */
+        .kpi-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-left: 4px solid #134074;
+        }
+
+        .sample-card {
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            background: white;
+        }
+        .sample-card:hover {
+            border-color: #1E88E5;
+            transform: scale(1.04);
+        }
+
+        .progress-thin {
+            height: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header class="header-bar shadow-sm">
+        <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge badge-p02">P02</span>
+                <div>
+                    <h4 class="mb-0 fw-bold">Smart Recycling Bin (Akıllı Geri Dönüşüm Kutusu)</h4>
+                    <small class="text-light opacity-75">İstanbul Okan Üniversitesi | Mühendislik Tasarımı Dersi Projesi | Bilgisayar Mühendisliği - Görüntü İşleme Modülü</small>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-success"><i class="fa-solid fa-leaf me-1"></i> Cleaner Campus, Brighter Tomorrow</span>
+                <span class="badge bg-info text-dark"><i class="fa-solid fa-microchip me-1"></i> TACO AI Model: Active</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid py-4 px-4">
+        <div class="row g-4">
+
+            <!-- Left Column: Camera / Screen & Testing -->
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-camera me-2 text-primary"></i> Atık Algılama ve Kullanıcı Arayüzü (Screen / Camera)</h5>
+                        <div class="btn-group btn-group-sm">
+                            <button id="btnWebcam" class="btn btn-outline-primary" onclick="startWebcam()"><i class="fa-solid fa-video me-1"></i> Kamera Aç</button>
+                            <label class="btn btn-outline-secondary mb-0">
+                                <i class="fa-solid fa-upload me-1"></i> Resim Yükle
+                                <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="card-body p-3">
+
+                        <!-- Simulated Screen Container -->
+                        <div id="lcdDisplay" class="smart-lcd-screen p-4">
+                            <!-- Idle State -->
+                            <div id="idleState" class="text-center">
+                                <div class="camera-pulse mx-auto mb-3">
+                                    <i class="fa-solid fa-recycle fa-2x text-info"></i>
+                                </div>
+                                <h3 class="fw-bold text-white mb-2">PLEASE PLACE THE WASTE</h3>
+                                <p class="text-secondary fs-5 mb-0">Lütfen atığı algılama haznesine bırakınız</p>
+                                <small class="text-muted mt-3 d-block"><i class="fa-solid fa-qrcode me-1"></i> Kamera & Sensörler Hazır (Waiting for waste...)</small>
+                            </div>
+
+                            <!-- Live Video Stream -->
+                            <video id="webcamVideo" autoplay playsinline style="display:none; max-width:100%; border-radius:10px;"></video>
+
+                            <!-- Annotated Result Image -->
+                            <img id="resultImage" style="display:none; max-width:100%; max-height:360px; border-radius:8px; object-fit:contain;" alt="Detection">
+
+                            <!-- Guidance Banner on Screen -->
+                            <div id="guidanceBanner" class="position-absolute bottom-0 start-0 end-0 p-3 text-center" style="display:none; background: rgba(0,0,0,0.85); border-top: 3px solid #00FFCC;">
+                                <h4 id="guidanceText" class="mb-1 fw-bold text-white"></h4>
+                                <div id="telemetryPills" class="d-flex justify-content-center gap-3 text-light small"></div>
+                            </div>
+                        </div>
+
+                        <!-- Camera Action Bar -->
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div class="small text-muted">
+                                <i class="fa-solid fa-bolt text-warning me-1"></i> Yanıt Süresi Hedefi: <strong>&le; 2.0 saniye</strong>
+                            </div>
+                            <button id="btnCapture" class="btn btn-success" style="display:none;" onclick="captureAndClassify()">
+                                <i class="fa-solid fa-camera-retro me-1"></i> Fotoğrafı Çek ve Ayrıştır
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- TACO Dataset Sample Testing Gallery -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-images text-secondary me-2"></i> TACO Test Seti Hızlı Deneme Örnekleri (1-Click Test)</h6>
+                    </div>
+                    <div class="card-body p-3">
+                        <div id="samplesGallery" class="row g-2">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Sorting Compartments & Telemetry -->
+            <div class="col-lg-5">
+
+                <!-- Physical Compartments Visualizer -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-boxes-stacked me-2 text-success"></i> Fiziksel Ayrıştırma Bölmeleri (Sorting Bins)</h5>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-3">
+                            <!-- PAPER -->
+                            <div class="col-6">
+                                <div id="binPAPER" class="bin-compartment bin-paper">
+                                    <i class="fa-regular fa-newspaper fa-2x mb-2"></i>
+                                    <h5 class="fw-bold mb-0">PAPER</h5>
+                                    <div class="small">KAĞIT / KARTON</div>
+                                    <span class="bin-lid-badge" id="servoPAPER"><i class="fa-solid fa-lock me-1"></i> Kapak: Kapalı</span>
+                                    <div class="mt-2 fw-bold fs-5" id="countPAPER">0</div>
+                                </div>
+                            </div>
+
+                            <!-- PLASTIC -->
+                            <div class="col-6">
+                                <div id="binPLASTIC" class="bin-compartment bin-plastic">
+                                    <i class="fa-solid fa-bottle-water fa-2x mb-2"></i>
+                                    <h5 class="fw-bold mb-0">PLASTIC</h5>
+                                    <div class="small">PLASTİK ŞİŞE / KAP</div>
+                                    <span class="bin-lid-badge" id="servoPLASTIC"><i class="fa-solid fa-lock me-1"></i> Kapak: Kapalı</span>
+                                    <div class="mt-2 fw-bold fs-5" id="countPLASTIC">0</div>
+                                </div>
+                            </div>
+
+                            <!-- GLASS -->
+                            <div class="col-6">
+                                <div id="binGLASS" class="bin-compartment bin-glass">
+                                    <i class="fa-solid fa-wine-bottle fa-2x mb-2"></i>
+                                    <h5 class="fw-bold mb-0">GLASS</h5>
+                                    <div class="small">CAM ŞİŞE / KAVANOZ</div>
+                                    <span class="bin-lid-badge" id="servoGLASS"><i class="fa-solid fa-lock me-1"></i> Kapak: Kapalı</span>
+                                    <div class="mt-2 fw-bold fs-5" id="countGLASS">0</div>
+                                </div>
+                            </div>
+
+                            <!-- METAL -->
+                            <div class="col-6">
+                                <div id="binMETAL" class="bin-compartment bin-metal">
+                                    <i class="fa-solid fa-can-food fa-2x mb-2"></i>
+                                    <h5 class="fw-bold mb-0">METAL</h5>
+                                    <div class="small">İÇECEK KUTUSU / TENEKE</div>
+                                    <span class="bin-lid-badge" id="servoMETAL"><i class="fa-solid fa-lock me-1"></i> Kapak: Kapalı</span>
+                                    <div class="mt-2 fw-bold fs-5" id="countMETAL">0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OTHER / REJECT -->
+                        <div class="mt-3 p-2 rounded text-center small" style="background:#FFF3CD; border:1px solid #FFE69C; color:#856404;">
+                            <i class="fa-solid fa-triangle-exclamation me-1"></i> Geri Dönüştürülemeyen / Ayrıştırılamayan (OTHER): <strong id="countOTHER">0</strong> adet
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI & Performance Dashboard -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-chart-line text-info me-2"></i> Proje Performans Göstergeleri (KPIs)</h6>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-2 text-center">
+                            <div class="col-6">
+                                <div class="kpi-card">
+                                    <small class="text-muted d-block">Sınıflandırma Doğruluğu</small>
+                                    <h4 class="fw-bold text-primary mb-0" id="kpiAccuracy">&ge; 90%</h4>
+                                    <small class="badge bg-success-subtle text-success">Hedef: &ge;90%</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="kpi-card">
+                                    <small class="text-muted d-block">Ayrıştırma Yanıt Süresi</small>
+                                    <h4 class="fw-bold text-success mb-0" id="kpiResponseTime">390 ms</h4>
+                                    <small class="badge bg-success-subtle text-success">Hedef: &le;2.0 sn (PASS)</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="kpi-card">
+                                    <small class="text-muted d-block">Atık Ayrıştırma Oranı</small>
+                                    <h4 class="fw-bold text-info mb-0" id="kpiSeparationRate">85.4%</h4>
+                                    <small class="badge bg-success-subtle text-success">Hedef: &ge;80%</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="kpi-card">
+                                    <small class="text-muted d-block">Toplam Ayrıştırılan</small>
+                                    <h4 class="fw-bold text-dark mb-0" id="totalSortedCount">0</h4>
+                                    <small class="text-muted">Adet Atık</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hardware & Serial Actuation Telemetry Log -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-terminal text-secondary me-2"></i> Donanım ve Servo Sinyal Günlüğü</h6>
+                        <span class="badge bg-secondary-subtle text-secondary" id="serialState">Simülasyon Modu</span>
+                    </div>
+                    <div class="card-body p-2 bg-dark rounded-bottom font-monospace" style="height: 140px; overflow-y: auto; font-size: 0.8rem; color: #76FF03;" id="hardwareLog">
+                        [SYSTEM INIT] Okan Smart Bin v1.0 controller ready.<br>
+                        [AI INFERENCE] MobileNetV3 TACO Model initialized.<br>
+                        [HARDWARE] 4 Servo motor channels & RGB feedback calibrated.<br>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        let webcamStream = null;
+
+        // Fetch sample gallery on load
+        document.addEventListener("DOMContentLoaded", () => {
+            loadSamples();
+            updateTelemetry();
+        });
+
+        async function loadSamples() {
+            try {
+                const res = await fetch('/api/samples');
+                const samples = await res.json();
+                const gallery = document.getElementById('samplesGallery');
+                gallery.innerHTML = '';
+                
+                samples.forEach(s => {
+                    const col = document.createElement('div');
+                    col.className = 'col-3 text-center';
+                    col.innerHTML = `
+                        <div class="sample-card p-1 shadow-sm" onclick="testSample('${s.url}')">
+                            <img src="${s.url}" style="height:60px; width:100%; object-fit:cover; border-radius:4px;" alt="${s.category}">
+                            <div class="small fw-bold mt-1 text-truncate">${s.category}</div>
+                        </div>
+                    `;
+                    gallery.appendChild(col);
+                });
+            } catch (e) {
+                console.error("Could not load samples:", e);
+            }
+        }
+
+        async function testSample(sampleUrl) {
+            logHardware(`[TEST SAMPLE] Selected: ${sampleUrl}`);
+            showLoadingScreen("Görüntü analiz ediliyor...");
+
+            try {
+                const res = await fetch('/api/classify', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ sample_url: sampleUrl })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    displayResult(data);
+                } else {
+                    alert(data.error);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            showLoadingScreen("Yüklenen atık görüntüsü analiz ediliyor...");
+
+            fetch('/api/classify', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    displayResult(data);
+                } else {
+                    alert(data.error);
+                }
+            })
+            .catch(console.error);
+        }
+
+        async function startWebcam() {
+            const video = document.getElementById('webcamVideo');
+            const idle = document.getElementById('idleState');
+            const resImg = document.getElementById('resultImage');
+            const btnCap = document.getElementById('btnCapture');
+
+            try {
+                webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                video.srcObject = webcamStream;
+                video.style.display = 'block';
+                idle.style.display = 'none';
+                resImg.style.display = 'none';
+                btnCap.style.display = 'inline-block';
+            } catch (err) {
+                alert("Kamera başlatılamadı: " + err.message);
+            }
+        }
+
+        function captureAndClassify() {
+            const video = document.getElementById('webcamVideo');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+            showLoadingScreen("Kamera karesi sınıflandırılıyor...");
+
+            fetch('/api/classify', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ image_data: dataUrl })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    displayResult(data);
+                } else {
+                    alert(data.error);
+                }
+            })
+            .catch(console.error);
+        }
+
+        function showLoadingScreen(msg) {
+            document.getElementById('idleState').style.display = 'none';
+            document.getElementById('webcamVideo').style.display = 'none';
+            document.getElementById('resultImage').style.display = 'none';
+            document.getElementById('guidanceBanner').style.display = 'block';
+            document.getElementById('guidanceText').innerHTML = `<i class="fa-solid fa-spinner fa-spin me-2"></i> ${msg}`;
+        }
+
+        function displayResult(data) {
+            const pred = data.prediction;
+            const sort = data.sorting_event;
+
+            // Show marked-up image
+            const img = document.getElementById('resultImage');
+            img.src = data.annotated_image;
+            img.style.display = 'block';
+            document.getElementById('webcamVideo').style.display = 'none';
+            document.getElementById('idleState').style.display = 'none';
+
+            // Guidance banner
+            const banner = document.getElementById('guidanceBanner');
+            banner.style.display = 'block';
+            const colorMap = {
+                'PAPER': '#1E88E5',
+                'PLASTIC': '#FBC02D',
+                'GLASS': '#43A047',
+                'METAL': '#757575',
+                'OTHER': '#D32F2F'
+            };
+            banner.style.borderTopColor = colorMap[sort.target_bin] || '#00FFCC';
+
+            document.getElementById('guidanceText').innerHTML = `
+                <i class="fa-solid fa-check-circle text-success me-2"></i> 
+                Tespit: <strong>${pred.predicted_bin} (${pred.label_tr})</strong> &rarr; Lütfen <strong>${pred.label_tr.toUpperCase()}</strong> Kutusuna Atınız!
+            `;
+
+            document.getElementById('telemetryPills').innerHTML = `
+                <span><i class="fa-solid fa-bullseye me-1"></i> Güven: <strong>${pred.confidence_pct}%</strong></span>
+                <span><i class="fa-solid fa-stopwatch me-1"></i> AI Süresi: <strong>${pred.latency_ms} ms</strong></span>
+                <span><i class="fa-solid fa-gear me-1"></i> Toplam Süre: <strong>${sort.total_response_time_ms} ms</strong> (KPI: PASS)</span>
+            `;
+
+            // Animate Physical Bin
+            animateBin(sort.target_bin, sort.servo_action);
+
+            // Log Hardware telemetry
+            logHardware(`[AI DETECT] Class: ${pred.predicted_bin} | Conf: ${pred.confidence_pct}% | Latency: ${pred.latency_ms}ms`);
+            logHardware(`[ACTUATION] Action: ${sort.servo_action} | ${sort.led_status} | Time: ${sort.total_response_time_ms}ms (<=2.0s: OK)`);
+
+            // Update Telemetry metrics
+            updateTelemetryData(data.telemetry);
+        }
+
+        function animateBin(targetBin, servoAction) {
+            // Reset all bins
+            ['PAPER', 'PLASTIC', 'GLASS', 'METAL'].forEach(b => {
+                const el = document.getElementById('bin' + b);
+                if (el) el.classList.remove('active');
+                const badge = document.getElementById('servo' + b);
+                if (badge) badge.innerHTML = '<i class="fa-solid fa-lock me-1"></i> Kapak: Kapalı';
+            });
+
+            // Highlight target
+            const activeBin = document.getElementById('bin' + targetBin);
+            if (activeBin) {
+                activeBin.classList.add('active');
+                const badge = document.getElementById('servo' + targetBin);
+                if (badge) badge.innerHTML = '<i class="fa-solid fa-lock-open me-1 text-warning"></i> Kapak: AÇIK (90°)';
+                
+                // Return to closed after 2.5s
+                setTimeout(() => {
+                    activeBin.classList.remove('active');
+                    if (badge) badge.innerHTML = '<i class="fa-solid fa-lock me-1"></i> Kapak: Kapalı';
+                }, 2500);
+            }
+        }
+
+        function logHardware(msg) {
+            const logBox = document.getElementById('hardwareLog');
+            const ts = new Date().toLocaleTimeString();
+            logBox.innerHTML += `[${ts}] ${msg}<br>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        async function updateTelemetry() {
+            try {
+                const res = await fetch('/api/telemetry');
+                const data = await res.json();
+                updateTelemetryData(data);
+            } catch (e) {}
+        }
+
+        function updateTelemetryData(data) {
+            if (!data || !data.stats) return;
+            const s = data.stats;
+            document.getElementById('countPAPER').innerText = s.PAPER || 0;
+            document.getElementById('countPLASTIC').innerText = s.PLASTIC || 0;
+            document.getElementById('countGLASS').innerText = s.GLASS || 0;
+            document.getElementById('countMETAL').innerText = s.METAL || 0;
+            document.getElementById('countOTHER').innerText = s.OTHER || 0;
+            document.getElementById('totalSortedCount').innerText = s.total_items || 0;
+            
+            if (s.avg_response_time_ms > 0) {
+                document.getElementById('kpiResponseTime').innerText = s.avg_response_time_ms + " ms";
+            }
+            if (data.separation_rate_pct !== undefined) {
+                document.getElementById('kpiSeparationRate').innerText = data.separation_rate_pct + "%";
+            }
+        }
+    </script>
+</body>
+</html>

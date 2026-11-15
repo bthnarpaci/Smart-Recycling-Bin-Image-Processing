@@ -1,0 +1,10 @@
+.venv*/
+__pycache__/
+*.py[cod]
+
+# Dataset images and generated processing outputs are not stored in Git.
+data/raw/*
+data/processed/*
+
+# Keep the active model checkpoint; exclude local training backups.
+models/*_before_*.pth
